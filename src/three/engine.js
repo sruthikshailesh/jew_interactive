@@ -245,7 +245,7 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
     add('collection', 1, { x: tall ? 0 : -right * 0.82, y: -4.6, s: tall ? S * 0.8 : S * 1.12, rx: 0.42, ry: -0.45 })
     add('atelier', 0, { coll: 0, hide: 0, rx: 0.66, ry: -0.86, y: tall ? 1.18 : -0.05, piv: 0.03, fire: 1 })
     add('atelier', 1, {})
-    const end = tall ? { x: 0, y: 0.92, s: S * 0.66 } : { x: 0, y: 0.98, s: S * 0.62 }
+    const end = tall ? { x: 0, y: 1.22, s: S * 0.6 } : { x: 0, y: 1.12, s: S * 0.56 }
     add('close', 0.12, { ...end, box: 0, fire: 0.4, rx: 0.3, ry: -0.3 })
     add('close', 0.4, { y: end.y - (tall ? 0.5 : 0.72), box: 1, rise: 1, lid: 1, sway: 0, day: 1 })
     add('close', 0.62, { rise: 0, day: 1 })
