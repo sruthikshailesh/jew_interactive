@@ -241,12 +241,12 @@ export default function App() {
             <button type="button" className="plus" aria-label={`Add ${p.name} to bag`} onClick={() => quick(p)}>+</button>
             <p><b>{p.name}</b><span>{money(p.price)}</span></p></article> })}</div>
         </div></section>
-        <section className="dark"><figure className="glow"><img src={img('art')} width="1000" height="700" alt="A diamond ring among loose diamonds on a dark workbench" loading="lazy" /></figure>
+        <section className="dark"><figure className="glow"><img src={img('k6')} width="1024" height="1024" alt="The Riviera necklace, a line of graduated diamonds, on stone and silk" loading="lazy" /></figure>
           <div className="see"><h2>The Art of Brilliance</h2><p>A diamond gives back only the light its cutter taught it to hold. Scroll on and watch one go from rough crystal to finished stone, facet by facet.</p>
-            <dl><div><dt>Hours</dt><dd><Count to={120} />+</dd></div><div><dt>Certified</dt><dd>GIA</dd></div><div><dt>Gold</dt><dd>18K</dd></div></dl>
+            <dl><div><dt>Hours</dt><dd><Count to={120} />+</dd></div><div><dt>Certified</dt><dd>GIA</dd></div><div><dt>Gold</dt><dd><span>18K</span></dd></div></dl>
             <Btn kind="line" onClick={() => go('cut', 0.2)}>Discover atelier</Btn></div></section>
         <section className="wrap opens"><h2 className="see">Worn as Memory</h2><div>
-          <figure className="glow see"><img src={img('k6')} width="1024" height="1024" alt="The Riviera diamond necklace on stone and silk" loading="lazy" /></figure>
+          <figure className="glow see"><img src={img('k3')} width="1024" height="1024" alt="The Aureole signet ring, engraved with the house star" loading="lazy" /></figure>
           <figure className="glow see" style={{ '--i': 1 }}><img src={img('boxshot')} width="1240" height="710" alt="A diamond ring standing in a curved ivory ring box" loading="lazy" /></figure>
           <figure className="glow see" style={{ '--i': 2 }}><img src={img('k2')} width="1024" height="1024" alt="The Celeste band standing in sunlight" loading="lazy" /></figure></div></section>
       </div>
