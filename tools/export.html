@@ -1,0 +1,28 @@
+<!DOCTYPE html><script type="module">
+import * as THREE from 'three'
+import * as J from '/src/three/jewels.js'
+import { hull } from '/src/three/gem.js'
+const obj = root => {
+  root.updateMatrixWorld(true)
+  const out = [], byMat = {}
+  root.traverse(o => {
+    if (!o.isMesh || o.userData.ghost) return
+    const ud = o.material.userData, gem = ud?.planes, name = gem ? 'gem_' + ud.stone : o.material.name || 'dark'
+    const g = gem ? hull(ud.planes) : o.geometry, p = g.attributes.position, ix = g.index, M = new THREE.Matrix4(), v = new THREE.Vector3()
+    const n = o.isInstancedMesh ? o.count : 1
+    const B = (byMat[name] ??= { v: [], f: [] })
+    for (let k = 0; k < n; k++) {
+      if (o.isInstancedMesh) { o.getMatrixAt(k, M); M.premultiply(o.matrixWorld) } else M.copy(o.matrixWorld)
+      const off = B.v.length / 3
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(M); B.v.push(+v.x.toFixed(5), +v.y.toFixed(5), +v.z.toFixed(5)) }
+      const c = ix ? ix.count : p.count
+      for (let i = 0; i < c; i++) B.f.push(off + (ix ? ix.getX(i) : i))
+    }
+  })
+  return byMat
+}
+const box = J.makeBox(); box.setLid(1)
+const all = { solitaire: J.solitaire().group, trilogy: J.trilogyRing().group, cocktail: J.cocktailRing().group, drops: J.dropEarrings().group, pendant: J.pendant(true).group, pendantHang: J.pendant().group, crown: J.crown().group, rani: J.queenNecklace().group, bells: J.bells().group, peacock: J.peacock().group, lotus: J.lotusStuds().group, bangle: J.bangle().group, box: box.group }
+window.names = Object.keys(all); window.get = k => obj(all[k])
+const d = J.solitaire(); window.ready = true
+</script>
