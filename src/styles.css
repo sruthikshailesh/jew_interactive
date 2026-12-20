@@ -216,3 +216,19 @@ footer h2 { font-size: clamp(28px, 2.5vw, 40px) } footer label { display: flex; 
 
 /* Room between a piece's name and its meaning */
 .name h2.lit { margin-bottom: 0; padding-bottom: .14em } .name p { margin-top: clamp(4px, .7vw, 12px) }
+
+/* ---------- the closing box is a present ---------- */
+.foot[data-gift=true] footer { translate: 0 130% } .foot[data-gift=true] .giant { translate: 0 70vh }
+.boxhit { position: fixed; left: 0; top: 0; z-index: 4; visibility: hidden; cursor: pointer; touch-action: pan-y; --ink: #f6efe3 } .boxhit.on { visibility: visible } .boxhit:focus-visible { outline-offset: 6px; border-radius: 18px }
+.boxhit .mark { position: absolute; left: var(--sx, 50%); top: var(--sy, 50%); width: 46px; margin: -23px; fill: #ffe9bd; opacity: 0; pointer-events: none; animation: glint 3.4s 1s ease-in-out infinite } @keyframes glint { 0%, 62%, 100% { opacity: 0; scale: .2; rotate: 0deg } 76% { opacity: 1; scale: 1; rotate: 45deg } 90% { opacity: 0; scale: .3; rotate: 90deg } }
+.boxhit span { position: absolute; left: 50%; bottom: calc(100% + 2px); translate: -50% 0; white-space: nowrap; color: #f6efe3; font-size: 13px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; opacity: 0; transition: opacity .6s } .boxhit.on span { opacity: 1 } .boxhit[data-gift=true] span { opacity: 0 } .boxhit[data-gift=true] .mark { display: none }
+.gift { position: fixed; z-index: 5; left: 55%; top: 50%; width: min(410px, 40vw); translate: -40px -46%; padding: 30px 36px 36px; background: #f8f5f0; color: #161311; --ink: #161311; --paper: #f8f5f0; --soft: #665b4f; --gold: #94713a; cursor: default; box-shadow: inset 0 0 0 8px #f8f5f0, inset 0 0 0 9px #d9c6a0, 0 40px 90px rgb(0 0 0 / .5); opacity: 0; visibility: hidden; clip-path: inset(0 100% 0 0); transition: opacity .35s, translate .5s, clip-path .5s, visibility 0s .5s }
+.gift.on { opacity: 1; visibility: visible; translate: 0 -50%; clip-path: inset(-80px -80px -120px -80px); transition: opacity .5s 1.7s, translate 1.1s 1.7s var(--out), clip-path 1.1s 1.7s cubic-bezier(.65, 0, .15, 1), visibility 0s 1.7s }
+.gift .mark { width: 26px; margin-bottom: 14px } .gift .x { position: absolute; right: 30px; top: 20px } .gift h2 { font-size: clamp(28px, 2.6vw, 40px); margin: 8px 0 14px; overflow-wrap: anywhere } .gift p { color: var(--soft) }
+.code { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 20px 0 22px; padding: 12px 0; border-block: 1px solid #ddd5c8; font-size: 14.5px; color: var(--soft) } .code b { color: var(--ink); font-weight: 600; font-size: 16px; letter-spacing: .16em } .gift .btn { width: 100% }
+.gifttile { width: 88px; height: 88px; display: grid; place-items: center; background: #161311 } .gifttile .mark { width: 34px }
+@media (max-aspect-ratio: 85/100) { .gift { left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; translate: 0 40px; padding: 22px 26px 26px; clip-path: inset(100% 0 0 0) } .gift.on { translate: 0 0 } .gift .mark { margin-bottom: 8px } .gift h2 { font-size: 27px; margin: 4px 0 8px } .gift .x { right: 24px; top: 14px } .code { margin: 12px 0 14px; padding: 9px 0 } }
+@media (max-aspect-ratio: 85/100) and (max-height: 700px) { .gift .mark { display: none } .gift { padding: 18px 22px 20px } .gift h2 { font-size: 24px } .gift p { font-size: 15px; line-height: 1.4 } }
+@media (max-height: 560px) { .gift .mark, .gift h2 + p { display: none } }
+@media (prefers-reduced-motion: reduce) { .gift, .gift.on { clip-path: none; transition-delay: 0s !important } .boxhit .mark { opacity: 1 } }
+.flat .boxhit, main.flat ~ .boxhit { display: none }

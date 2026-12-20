@@ -40,8 +40,8 @@ const Plan = ({ r }) => {
 }
 
 // Buttons lean toward the light
-function Btn({ kind = 'solid', className = '', ...p }) {
-  const ref = useRef()
+function Btn({ kind = 'solid', className = '', ref2, ...p }) {
+  const own = useRef(), ref = ref2 ?? own
   const lean = e => {
     if (e.pointerType !== 'mouse') return
     const r = ref.current.getBoundingClientRect()
@@ -78,6 +78,7 @@ export default function App() {
   const [d, setD] = useState(START), [bag, setBag] = useState([]), [bagOpen, setBagOpen] = useState(false)
   const [vault, setVault] = useState(false), [type, setType] = useState('All'), [pics, setPics] = useState({}), vaultClose = useRef(), index = useRef(), land = useRef()
   const [top, setTop] = useState(true), [slim, setSlim] = useState(false), [slide, setSlide] = useState(0), [held, setHeld] = useState(false), [view, setView] = useState(null), par = useRef(), micro = useRef(), viewClose = useRef()
+  const [gift, setGift] = useState(false), hit = useRef(), press = useRef([0, 0]), giftBtn = useRef(), wasGift = useRef(false)
   const openVault = t => { setType(t); setVault(true) }
   const [sound, setSnd] = useState(false), [note, setNote] = useState('')
   const now = PIECES[piece], price = priceOf(d)
@@ -91,6 +92,13 @@ export default function App() {
         opened: () => setOpen(true),
         still: () => { lamp.current.style.opacity = 0 },
         piece: setPiece,
+        giftClose: () => setGift(false),
+        box: ({ ready, x, y, w, h, sx, sy }) => {
+          const b = hit.current; if (!b) return
+          if (b._on !== ready) { b._on = ready; b.classList.toggle('on', ready); b.inert = !ready }
+          b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; b.style.width = w.toFixed(0) + 'px'; b.style.height = h.toFixed(0) + 'px'
+          b.style.setProperty('--sx', (sx - x).toFixed(1) + 'px'); b.style.setProperty('--sy', (sy - y).toFixed(1) + 'px')
+        },
         tick: ({ lx, ly, facets, flare, cut }) => {
           if (plan.current && plan.current._c !== cut) { plan.current._c = cut; for (let i = 0; i < 3; i++) plan.current.style.setProperty('--s' + i, Math.min(1, Math.max(0, cut - i)).toFixed(3)) }
           lamp.current.style.opacity = 1; lamp.current.style.transform = `translate(${lx}px,${ly}px) scale(${1 + flare * 1.4})`
@@ -111,6 +119,11 @@ export default function App() {
 
   useEffect(() => { eng.current?.setDesign(d) }, [d])
   useEffect(() => { eng.current?.setDetail(detail); if (detail) detailClose.current?.focus({ preventScroll: true }) }, [detail])
+  useEffect(() => {
+    const e = eng.current; if (!e) return
+    if (gift) { e.openGift(); const t = setTimeout(() => giftBtn.current?.focus({ preventScroll: true }), e.calm ? 50 : 1900); wasGift.current = true; return () => clearTimeout(t) }
+    e.closeGift(); if (wasGift.current) { wasGift.current = false; hit.current?.focus({ preventScroll: true }) }
+  }, [gift])
   useEffect(() => { if (bagOpen) bagClose.current?.focus({ preventScroll: true }) }, [bagOpen])
   useEffect(() => { const l = lenis.current; detail || bagOpen || vault || view ? l?.stop() : l?.start(); document.documentElement.classList.toggle('held', !!(detail || bagOpen || vault || view)) }, [detail, bagOpen, vault, view])
 
@@ -145,7 +158,7 @@ export default function App() {
 
   useEffect(() => {
     const k = e => {
-      if (e.key === 'Escape') { setDetail(false); setBagOpen(false); setVault(false); setView(null) }
+      if (e.key === 'Escape') { setDetail(false); setBagOpen(false); setVault(false); setView(null); if (!bagOpen && !vault && !view) setGift(false) }
       if (e.target.matches?.('input') || bagOpen || vault || view) return
       const q = eng.current?.progress('collection') ?? -1
       if (q > -0.05 && q < 1.02 && !detail) {
@@ -186,6 +199,12 @@ export default function App() {
     ref: 'own', name: d.engraving.trim() ? `“${d.engraving.trim()}” ring` : 'Your ring', price,
     info: `${byId(CUTS, d.cut).name} ${byId(GEMS, d.stone).name.toLowerCase()}, ${d.carat.toFixed(1)} ct, ${byId(METALS, d.metal).name.toLowerCase()}`,
   })
+  const hasGift = bag.some(b => b.gift)
+  const takeGift = () => {
+    if (hasGift) return setBagOpen(true)
+    setBag(b => [...b, { gift: true, name: 'First engraving', info: 'With our compliments. Code INLIGHT', price: 0, key: Date.now() }]); say('Your gift is in your bag'); ping(9, 0.08)
+    gsap.fromTo(bagBtn.current, { scale: 1.35 }, { scale: 1, duration: 0.9, ease: 'elastic.out(1.1,.4)' })
+  }
   const pick = (k, v) => { setD(x => ({ ...x, [k]: v })); ping(Math.random() * 8 | 0) }
   const shapes = useMemo(() => Object.fromEntries(CUTS.map(c => [c.id, outlinePath(c.id, 14)])), [])
   const total = bag.reduce((a, b) => a + b.price, 0)
@@ -330,9 +349,9 @@ export default function App() {
       <section data-scene="close" className="close" aria-label="Closing">
         <div className="pin">
           <h2 className="lit rev cap top" data-in=".26" data-out=".64">Put it away. The light comes with you.</h2>
-          <div className="cap foot" data-in=".74" data-out="9">
+          <div className="cap foot" data-gift={gift} data-in=".74" data-out="9">
             <b className="giant" aria-hidden="true">{NAME}</b>
-            <footer>
+            <footer inert={gift}>
               <form onSubmit={e => { e.preventDefault(); e.target.reset(); say('Thank you. This is a design concept, so nothing was sent') }}>
                 <h2>Join the Private Circle</h2>
                 <label><input id="email" type="email" required placeholder="Enter your email" aria-label="Email" autoComplete="off" /><button type="submit" aria-label="Join">→</button></label>
@@ -348,6 +367,18 @@ export default function App() {
         </div>
       </section>
     </main>
+
+    <button ref={hit} type="button" className="boxhit" data-gift={gift} aria-expanded={gift} aria-label={gift ? 'Close the ring box' : 'Open the ring box'}
+      onPointerDown={e => { press.current = [e.clientX, e.clientY] }} onPointerEnter={e => { if (e.pointerType === 'mouse' && eng.current && !gift) eng.current.peek = 1 }} onPointerLeave={() => { if (eng.current) eng.current.peek = 0 }}
+      onClick={e => { if (e.detail && Math.hypot(e.clientX - press.current[0], e.clientY - press.current[1]) > 8) return; setGift(g => !g) }}><Mark /><span>Tap to open</span></button>
+    <section className={`gift ${gift ? 'on' : ''}`} inert={!gift} aria-label="A gift from the atelier">
+      <button type="button" className="x" onClick={() => setGift(false)}>Close</button>
+      <Mark /><p>For you, from the atelier</p>
+      <h2>{d.engraving.trim() ? <>“{d.engraving.trim()}” is engraved on us.</> : 'Your first engraving is on us.'}</h2>
+      <p>A name, a date, a few words only one person will understand. We will cut it inside the band by hand.</p>
+      <div className="code"><b>INLIGHT</b><span>{hasGift ? 'Saved in your bag' : 'Applied when you add it'}</span></div>
+      <Btn ref2={giftBtn} onClick={takeGift}>{hasGift ? 'See it in my bag' : 'Add to my bag'}</Btn>
+    </section>
 
     <aside className={`panel closer ${detail ? 'on' : ''}`} inert={!detail} aria-label={`${now.name} details`}>
       <button ref={detailClose} type="button" className="x" onClick={() => setDetail(false)}>Close</button>
@@ -378,7 +409,7 @@ export default function App() {
     <aside className={`drawer ${bagOpen ? 'on' : ''}`} inert={!bagOpen} role="dialog" aria-label="Your bag">
       <div className="head"><h2>Your bag</h2><button ref={bagClose} type="button" className="x" onClick={() => setBagOpen(false)}>Close</button></div>
       {bag.length ? <ul>{bag.map((b, i) => <li key={b.key} style={{ '--i': i }}>
-        <img src={b.img} alt="" width="88" height="88" /><div><h3>{b.name}</h3><p>{b.info}</p><p className="amt">{money(b.price)}</p></div>
+        {b.gift ? <span className="gifttile"><Mark /></span> : <img src={b.img} alt="" width="88" height="88" />}<div><h3>{b.name}</h3><p>{b.info}</p><p className="amt">{b.gift ? 'A gift' : money(b.price)}</p></div>
         <button type="button" onClick={() => setBag(x => x.filter(y => y.key !== b.key))} aria-label={`Remove ${b.name}`}>Remove</button></li>)}</ul>
         : <div className="none"><p>Nothing in here yet. Pick a piece, or design a ring of your own.</p><Btn onClick={() => go('collection', 0.025)}>See the collection</Btn></div>}
       {bag.length > 0 && <div className="sum"><p className="price"><Rolling value={total} /></p><Btn onClick={() => say('This is a design concept, so checkout ends here')}>Check out</Btn></div>}

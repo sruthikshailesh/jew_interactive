@@ -41,6 +41,7 @@ export class Engine {
     this.spin = { y: 0, x: 0, vy: 0, vx: 0 }
     this.intro = { lid: 1, rise: 1, light: 1 }
     this.fly = { k: 0 }
+    this.gift = { move: 0, lid: 0, rise: 0, glow: 0 }; this.giftOn = false; this.peek = 0
     this.detail = 0; this.detailOn = false
     this.engr = 0; this.engrOn = false
     this.st = { ...REST }; this.vel = new THREE.Color('#efe8dc')
@@ -109,6 +110,8 @@ export class Engine {
     this.band.traverse(o => { if (o.isMesh && o.material === this.metal) o.castShadow = true })
     pivot.add(ring); rig.add(pivot)
     this.box = J.makeBox(); rig.add(this.box.group)
+    // Warm light that spills out when the visitor opens the box
+    this.spill = new THREE.PointLight(0xffc98a, 0, 0, 2); this.spill.position.set(0, 0.55, 0.2); this.box.group.add(this.spill)
     this.scene.add(rig)
     this.size = this.sizeTo = 0.44; this.headCut = ''
     this.seat()
@@ -161,7 +164,7 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
 
   // ---------- input ----------
   bind() {
-    const ui = e => e.target.closest?.('button, a, input, .panel, .drawer, header')
+    const ui = e => !e.target.closest?.('.boxhit') && e.target.closest?.('button, a, input, .panel, .drawer, header')
     this.off = []
     const on = (t, n, f, o) => { t.addEventListener(n, f, o); this.off.push(() => t.removeEventListener(n, f, o)) }
     const move = e => {
@@ -287,6 +290,42 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
     x.fillStyle = 'rgb(24,10,2)'; x.fillText(text, c.width / 2, 83)
     this.inkTex.needsUpdate = true
   }
+  // The closing box is a present: lid first, then the light, then the ring
+  openGift() {
+    if (this.giftOn) return
+    this.giftOn = true; this.peek = 0
+    const g = this.gift, T = this.calm ? 0.01 : 1
+    this.giftTl?.kill()
+    this.giftTl = gsap.timeline()
+      .to(g, { move: 1, duration: 1.1 * T, ease: 'power3.inOut' }, 0)
+      .to(g, { lid: 1, duration: 1.3 * T, ease: 'power3.inOut' }, 0.35 * T)
+      .to(g, { glow: 1, duration: 1.2 * T, ease: 'power2.out' }, 0.6 * T)
+      .to(g, { rise: 1, duration: 1.5 * T, ease: 'power3.inOut' }, 0.95 * T)
+      .call(() => { this.flash(1); ping(7, 0.07); setTimeout(() => ping(9, 0.07), 110) }, null, 1.9 * T)
+    ping(2, 0.07)
+  }
+  closeGift() {
+    if (!this.giftOn) return
+    this.giftOn = false
+    const g = this.gift, T = this.calm ? 0.01 : 1
+    this.giftTl?.kill()
+    this.giftTl = gsap.timeline()
+      .to(g, { rise: 0, duration: 0.8 * T, ease: 'power2.inOut' }, 0)
+      .to(g, { glow: 0, duration: 0.8 * T }, 0.3 * T)
+      .to(g, { lid: 0, duration: 0.8 * T, ease: 'power2.inOut' }, 0.5 * T)
+      .to(g, { move: 0, duration: 0.9 * T, ease: 'power3.inOut' }, 0.6 * T)
+    ping(0, 0.06)
+  }
+  // The scroll position says where the box rests; an open gift brings it forward
+  gifted(v) {
+    const g = this.gift, m = g.move
+    if (m < 0.001 && g.lid < 0.001 && !this.peek) return v
+    const tall = this.tall, size = tall ? Math.min(0.52, this.VW / 4.9) : Math.min(0.78, this.VW / 8)
+    return { ...v,
+      x: lerp(v.x, tall ? 0 : -this.VW * 0.17, m), y: lerp(v.y, tall ? 1.2 : 0.02, m), s: lerp(v.s, size, m), ry: lerp(v.ry, tall ? -0.25 : 0.32, m),
+      lid: Math.max(v.lid, g.lid, this.peek * 0.16), rise: Math.max(v.rise, g.rise),
+      light: lerp(v.light, 1, g.glow), fire: lerp(v.fire, 1.3, g.glow * g.rise) }
+  }
   flash(k = 1) { gsap.killTweensOf(this.ptr, 'flare'); gsap.fromTo(this.ptr, { flare: k }, { flare: 0, duration: 1.2, ease: 'power3.out' }) }
   setDetail(on) { this.detailOn = on; this.spin.vy = on ? 9 : -6 }
   focusEngraving(on) { this.engrOn = on }
@@ -342,7 +381,7 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
 
   frame(dt, snap = false) {
     this.time += dt
-    const t = this.time, K = snap ? 1e6 : 1, p = this.ptr, st = this.sample(scrollY), s = this.st
+    const t = this.time, K = snap ? 1e6 : 1, p = this.ptr, st = this.gifted(this.sample(scrollY)), s = this.st
     for (const n in st) s[n] = damp(s[n], st[n], 7 * K, dt)
 
     const own = scrollY > (this.secs.collection?.top ?? 1e9)
@@ -412,7 +451,7 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
     for (const m of [this.stone.mat, this.paveMat]) { const w = m.uniforms.uWarm.value; const q = m === this.stone.mat ? 1 - smooth(Math.max(drop, sep)) : 1; w.r = lerp(w.r, this.warmTo.x * q, k); w.g = lerp(w.g, this.warmTo.y * q, k); w.b = lerp(w.b, this.warmTo.z * q, k) }
     this.box.group.visible = s.box > 0.02
     this.box.group.position.y = -1.02 - (1 - s.box) * 5.8
-    this.box.setLid(smooth(lid))
+    this.box.setLid(smooth(lid)); this.spill.intensity = 6 * this.gift.glow * sc * sc
     this.stone.mesh.getWorldPosition(this.shards.u.uGem.value)
     this.shards.u.uRot.value.setFromMatrix4(this.pivot.matrixWorld)
   }
@@ -482,6 +521,15 @@ void main(){ vec3 q = position; q.y = mod(q.y + 3. + uT * (.03 + .05 * aS), 6.) 
     for (const el of this.lits) if (el.closest('.cap.on')) { const r = el.getBoundingClientRect(); if (r.bottom > 0 && r.top < this.h) seen.push([el, lx - r.left, ly - r.top]) }
     for (const [el, x, y] of seen) if (!(Math.hypot(x - el._x, y - el._y) < 5)) { el._x = x; el._y = y; el.style.setProperty('--lx', x.toFixed(0) + 'px'); el.style.setProperty('--ly', y.toFixed(0) + 'px') }
     this.hooks.tick?.({ lx, ly, cut: this.st.cut, facets: this.facets, flare: p.flare })
+    const q = this.progress('close', y), ready = q > 0.86
+    if (this.giftOn && q < 0.8) this.hooks.giftClose?.()
+    if (ready || this.wasReady) {
+      const v = this._b ??= V(0, 0, 0), sc = this.rig.scale.x * (this.h / VH), up = this.gift.rise * 1.5
+      v.set(0, 0.1, 1.28); this.box.group.localToWorld(v).project(this.camera)
+      const cx = (this.rig.position.x / this.VW + 0.5) * this.w, top = (0.5 - (this.rig.position.y + (0.36 + up) * this.rig.scale.x) / VH) * this.h
+      this.hooks.box?.({ ready, x: cx - 1.6 * sc, y: top, w: 3.2 * sc, h: (2.75 + up) * sc, sx: ((v.x + 1) / 2) * this.w, sy: ((1 - v.y) / 2) * this.h })
+    }
+    this.wasReady = ready
     const mk = this.progress('make', y)
     if (mk > 0.08 && mk < 0.86) {
       const w = this._v ??= V(0, 0, 0), s = this.st.sep
